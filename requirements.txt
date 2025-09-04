@@ -1,0 +1,18 @@
+from playwright.async_api import async_playwright, TimeoutError
+
+async def run(playwright):
+    browser = await playwright.chromium.launch()
+    page = await browser.new_page()
+    
+    try:
+        await page.goto("http://example.com")
+        await page.locator("#exampleId").click()
+    except TimeoutError as e:
+        print(f"Timeout error occurred: {e}")
+    except Exception as e:
+        print(f"An error occurred: {e}")
+    finally:
+        await browser.close()
+
+async with async_playwright() as playwright:
+    await run(playwright)
