@@ -1,0 +1,25 @@
+import asyncio
+from playwright.async_api import async_playwright, TimeoutError
+import pytest
+
+@pytest.mark.asyncio
+async def test_example():
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        page = await browser.new_page()
+        
+        try:
+            await page.goto("http://example.com")
+            await page.locator("#exampleId").click()
+            assert await page.title() == "Expected Title"
+        except TimeoutError as e:
+            print(f"Timeout error occurred: {e}")
+            assert False, "Test failed due to timeout."
+        except Exception as e:
+            print(f"An error occurred: {e}")
+            assert False, "Test failed due to an unexpected error."
+        finally:
+            await browser.close()
+
+if __name__ == "__main__":
+    asyncio.run(test_example())
