@@ -1,0 +1,7 @@
+BASE_URL = "https://example.com"
+VALID_USERNAME = "testuser"
+VALID_PASSWORD = "password123"
+EXPECTED_TITLE = "Expected Title"
+INVALID_USERNAME = "invaliduser"
+INVALID_PASSWORD = "wrongpassword"
+EXPECTED_ERROR_MESSAGE = "Invalid credentials"
