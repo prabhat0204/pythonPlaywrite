@@ -1,0 +1,63 @@
+import pytest
+from playwright.sync_api import Page, expect
+
+class LoginPage:
+    def __init__(self, page: Page):
+        self.page = page
+        self.username_selector = "#username"
+        self.password_selector = "#password"
+        self.login_button_selector = "#login-button"
+        self.error_message_selector = "#error-message"
+        self.dropdown_selector = "#dropdown"
+
+    def goto(self):
+        self.page.goto("https://example.com/login")
+
+    def fill_credentials(self, username: str, password: str):
+        self.page.fill(self.username_selector, username)
+        self.page.fill(self.password_selector, password)
+
+    def click_login(self):
+        self.page.click(self.login_button_selector)
+
+    def is_error_visible(self):
+        return self.page.is_visible(self.error_message_selector)
+
+    def select_dropdown_option(self, option: str):
+        self.page.select_option(self.dropdown_selector, option)
+
+    def wait_for_selector(self, selector: str, timeout: int = 10000):
+        self.page.wait_for_selector(selector, timeout=timeout)
+
+def test_login_valid(page: Page):
+    login_page = LoginPage(page)
+    login_page.goto()
+    login_page.fill_credentials("testuser", "password")
+    login_page.click_login()
+    expect(page).to_have_title("Dashboard")
+
+def test_login_invalid(page: Page):
+    login_page = LoginPage(page)
+    login_page.goto()
+    login_page.fill_credentials("wronguser", "wrongpassword")
+    login_page.click_login()
+    assert login_page.is_error_visible()
+
+def test_dropdown_selection(page: Page):
+    login_page = LoginPage(page)
+    login_page.goto()
+    login_page.select_dropdown_option("Option")
+    assert await page.query_selector(login_page.dropdown_selector).get_attribute("value") == "Option"
+
+def test_alert_handling(page: Page):
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.goto("https://example.com/alert")
+    page.click("#trigger-alert")
+    # Assuming the alert is triggered and handled
+
+def test_multiple_windows(page: Page):
+    context = page.context
+    new_page = context.new_page()
+    new_page.goto("https://example.com/new-tab")
+    expect(new_page).to_have_title("New Tab Title")
+    new_page.close()
