@@ -1,0 +1,48 @@
+import pytest
+from playwright.sync_api import sync_playwright
+
+class LoginPage:
+    def __init__(self, page):
+        self.page = page
+        self.username_input = "input[name='username']"
+        self.password_input = "input[name='password']"
+        self.submit_button = "button[type='submit']"
+        self.alert_dialog = "dialog"
+
+    def fill_username(self, username):
+        self.page.fill(self.username_input, username)
+
+    def fill_password(self, password):
+        self.page.fill(self.password_input, password)
+
+    def submit(self):
+        self.page.click(self.submit_button)
+
+    def handle_alert(self):
+        self.page.on("dialog", lambda dialog: dialog.accept())
+
+    async def wait_for_page_load(self, timeout=10000):
+        await self.page.wait_for_load_state("networkidle", timeout=timeout)
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        yield browser
+        browser.close()
+
+def test_login_flow(browser):
+    page = browser.new_page()
+    login_page = LoginPage(page)
+    
+    page.goto("http://example.com/login")
+    login_page.fill_username("user")
+    login_page.fill_password("pass")
+    
+    login_page.handle_alert()  # Handle any alert that may appear
+    login_page.submit()
+    
+    login_page.wait_for_page_load()
+    assert page.url == "http://example.com/dashboard"
+    
+    page.close()
