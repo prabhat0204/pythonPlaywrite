@@ -1,0 +1,35 @@
+import asyncio
+from playwright.async_api import async_playwright
+import pytest
+
+@pytest.mark.asyncio
+async def test_user_login_flow():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        context = await browser.new_context()
+        page = await context.new_page()
+        
+        await page.goto('https://example.com/login')
+        
+        # Handling dropdown
+        await page.select_option('select#dropdown', 'Option')
+        
+        # Handling alerts
+        await page.on('dialog', lambda dialog: asyncio.create_task(dialog.accept()))
+        
+        # Explicit wait
+        await page.wait_for_selector('selector', timeout=10000)
+        
+        # User actions
+        await page.hover('selector')
+        await page.click('selector')
+        await page.keyboard.press('Enter')
+        
+        # Drag and drop
+        await page.drag_and_drop('source_selector', 'target_selector')
+        
+        # XPath locator
+        await page.locator('xpath=//div[@class="example"]').click()
+        
+        # Close the browser
+        await browser.close()
