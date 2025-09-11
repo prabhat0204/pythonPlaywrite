@@ -1,0 +1,41 @@
+import pytest
+from playwright.sync_api import sync_playwright
+
+def test_login_flow():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context()
+        page = context.new_page()
+        
+        page.goto('https://example.com/login')
+        
+        # Handle dropdown
+        page.select_option('select#dropdown', 'option_value')
+        
+        # Fill in username
+        page.fill('input#username', 'user')
+        
+        # Click submit
+        page.click('button#submit')
+        
+        # Handle alert
+        page.on('dialog', lambda dialog: dialog.accept())
+        
+        # Wait for a specific element to ensure the page has loaded
+        page.wait_for_selector('div#success-message', timeout=5000)
+        
+        # Assert that the success message is visible
+        assert page.is_visible('div#success-message')
+        
+        # Handle multiple windows/tabs
+        page.on('popup', lambda new_page: new_page.wait_for_load_state('domcontentloaded'))
+        
+        # Example of opening a new tab
+        new_page = context.new_page()
+        new_page.goto('https://example.com/another-page')
+        
+        # Close the new page
+        new_page.close()
+        
+        context.close()
+        browser.close()
