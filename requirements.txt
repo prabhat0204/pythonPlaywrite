@@ -1,0 +1,37 @@
+import pytest
+from playwright.sync_api import Page, expect
+
+def test_login_flow(page: Page):
+    page.goto('https://example.com/login')
+    page.fill('#username', 'testuser')
+    page.fill('#password', 'password123')
+    page.click('#loginButton')
+    expect(page).to_have_title('Dashboard')
+
+def test_alert_handling(page: Page):
+    page.goto('https://example.com/alert')
+    page.click('#triggerAlert')
+    page.on('dialog', lambda dialog: dialog.accept())
+    expect(page.locator('#alertResult')).to_have_text('Alert accepted')
+
+def test_dropdown_selection(page: Page):
+    page.goto('https://example.com/dropdown')
+    page.select_option('select#dropdownId', 'Option 1')
+    expect(page.locator('#selectedOption')).to_have_text('Option 1 selected')
+
+def test_multiple_windows(page: Page):
+    context = page.context
+    page.goto('https://example.com/multiple-windows')
+    new_page = context.wait_for_event('page')
+    page.click('#openNewWindow')
+    expect(new_page).to_have_title('New Window Title')
+
+def test_drag_and_drop(page: Page):
+    page.goto('https://example.com/drag-and-drop')
+    page.drag_and_drop('#sourceElement', '#targetElement')
+    expect(page.locator('#targetElement')).to_have_text('Dropped!')
+
+def test_hover_action(page: Page):
+    page.goto('https://example.com/hover')
+    page.hover('#hoverElement')
+    expect(page.locator('#hoverResult')).to_have_text('Hovered!')
