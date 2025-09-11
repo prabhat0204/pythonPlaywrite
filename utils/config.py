@@ -1,0 +1,60 @@
+from playwright.sync_api import sync_playwright
+from utils.config import BASE_URL, LOGIN_URL, VALID_USERNAME, VALID_PASSWORD, INVALID_USERNAME, INVALID_PASSWORD, DROPDOWN_ID, PRODUCT_PAGE_URL
+
+def test_login_flow():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context()
+        page = context.new_page()
+        page.goto(LOGIN_URL)
+
+        page.fill('#username', VALID_USERNAME)
+        page.fill('#password', VALID_PASSWORD)
+        page.click('#login-button')
+
+        page.wait_for_selector('#welcome-message')
+        assert page.locator('#welcome-message').inner_text() == "Welcome!"
+
+        context.close()
+        browser.close()
+
+def test_alert_handling():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context()
+        page = context.new_page()
+        
+        page.on('dialog', lambda dialog: dialog.accept())
+        page.goto(f"{BASE_URL}/alert-page")
+        page.click('#trigger-alert')
+
+        context.close()
+        browser.close()
+
+def test_dropdown_selection():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context()
+        page = context.new_page()
+        page.goto(PRODUCT_PAGE_URL)
+
+        page.select_option(DROPDOWN_ID, 'option-value')
+        assert page.locator(DROPDOWN_ID).input_value() == 'option-value'
+
+        context.close()
+        browser.close()
+
+def test_multiple_windows():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context()
+        page = context.new_page()
+        page.goto(BASE_URL)
+
+        new_page = context.new_page()
+        new_page.goto(f"{BASE_URL}/new-window")
+        assert new_page.title() == "New Window Title"
+
+        new_page.close()
+        context.close()
+        browser.close()
