@@ -1,0 +1,47 @@
+import asyncio
+from playwright.async_api import async_playwright
+import pytest
+
+@pytest.mark.asyncio
+async def test_login_flow():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        context = await browser.new_context()
+        page = await context.new_page()
+
+        await page.goto('https://example.com/login')
+
+        # Handling alerts
+        await page.on('dialog', lambda dialog: asyncio.create_task(dialog.accept()))
+
+        # Interacting with dropdown
+        await page.select_option('select#dropdownId', 'Option')
+
+        # Explicit wait
+        await page.wait_for_selector('input#username', timeout=10000)
+        await page.fill('input#username', 'testuser')
+
+        await page.wait_for_selector('input#password', timeout=10000)
+        await page.fill('input#password', 'password123')
+
+        # Clicking the login button
+        await page.click('button#login')
+
+        # Handling multiple windows/tabs
+        new_page = await context.wait_for_event('page')
+        await page.click('a#open-new-tab')
+
+        # Interacting with the new page
+        await new_page.wait_for_load_state('domcontentloaded')
+        await new_page.locator('xpath=//div[@id="example"]').click()
+
+        # User actions
+        await page.hover('selector')
+        await page.click('selector')
+        await page.keyboard.press('Enter')
+        await page.drag_and_drop('sourceSelector', 'targetSelector')
+
+        # Closing the pages and context
+        await new_page.close()
+        await context.close()
+        await browser.close()
