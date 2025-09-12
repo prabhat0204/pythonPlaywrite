@@ -1,37 +1,49 @@
-import asyncio
-from playwright.async_api import async_playwright
+import pytest
+from playwright.sync_api import sync_playwright
 
-async def main():
-    async with async_playwright() as p:
-        # Launch browser (headless=False to see the browser)
-        browser = await p.chromium.launch(headless=False)
-        page = await browser.new_page()
+class LoginTest:
+    def setup_method(self):
+        self.playwright = sync_playwright().start()
+        self.browser = self.playwright.chromium.launch()
+        self.page = self.browser.new_page()
+        self.page.goto("http://example.com/login")
 
-        try:
-            # Navigate to login page
-            await page.goto("https://example.com/login")
+    def teardown_method(self):
+        self.browser.close()
+        self.playwright.stop()
 
-            # Enter username and password
-            await page.fill("#username", "testuser")
-            await page.fill("#password", "securepassword")
+    def test_title_verification(self):
+        assert self.page.title() == "Login Page"
 
-            # Click login button
-            await page.click("#loginButton")
+    def test_form_placeholder(self):
+        username_placeholder = self.page.query_selector("input[name='username']")
+        assert username_placeholder.get_attribute("placeholder") == "Enter your username"
 
-            # Wait for dashboard to appear
-            await page.wait_for_selector("#dashboard", timeout=5000)
+    def test_css_properties(self):
+        login_button = self.page.query_selector("button[type='submit']")
+        assert login_button.evaluate("element => getComputedStyle(element).backgroundColor") == "rgb(0, 123, 255)"
 
-            # Verify login success
-            dashboard_visible = await page.is_visible("#dashboard")
-            if dashboard_visible:
-                print("Login successful!")
-            else:
-                print("Login failed.")
-        except Exception as e:
-            print(f"Error: {e}")
-        finally:
-            # Close browser
-            await browser.close()
+    def test_valid_login(self):
+        self.page.fill("input[name='username']", "valid_user")
+        self.page.fill("input[name='password']", "valid_password")
+        self.page.click("button[type='submit']")
+        assert self.page.url == "http://example.com/dashboard"
 
-if __name__ == "__main__":
-    asyncio.run(main())
+    def test_invalid_login(self):
+        self.page.fill("input[name='username']", "invalid_user")
+        self.page.fill("input[name='password']", "invalid_password")
+        self.page.click("button[type='submit']")
+        error_message = self.page.query_selector(".error")
+        assert error_message.inner_text() == "Invalid username or password"
+
+def test_login():
+    login_test = LoginTest()
+    login_test.setup_method()
+    try:
+        login_test.test_title_verification()
+        login_test.test_form_placeholder()
+        login_test.test_css_properties()
+        login_test.test_valid_login()
+        login_test.test_invalid_login()
+    finally:
+        login_test.teardown_method()
