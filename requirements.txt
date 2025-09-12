@@ -1,0 +1,48 @@
+import asyncio
+from playwright.async_api import async_playwright
+
+async def run_tests():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await browser.new_page()
+
+        try:
+            # Test Case 1: Handle Alerts
+            await page.goto("http://example.com")
+            await page.click("#alertButton")
+            await page.on("dialog", lambda dialog: dialog.accept())
+
+            # Test Case 2: Select from Dropdown
+            await page.select_option("dropdownId", "Option")
+
+            # Test Case 3: Explicit Wait
+            await page.wait_for_selector("#elementId", timeout=10000)
+
+            # Test Case 4: Handle Multiple Windows
+            original_page = page
+            new_page = await browser.new_page()
+            await new_page.goto("http://example.com/new")
+            await original_page.bring_to_front()  # Switch back to the original page
+
+            # Test Case 5: Mouse Hover
+            await page.hover("#elementId")
+
+            # Test Case 6: Drag and Drop
+            await page.drag_and_drop("#sourceElement", "#targetElement")
+
+            # Test Case 7: Keyboard Input
+            await page.fill("#inputId", "text")
+
+            # Test Case 8: XPath Locator
+            await page.locator("//div[@id='elementId']").click()
+
+            # Test Case 9: CSS Locator
+            await page.locator(".className").click()
+
+        except Exception as e:
+            print(f"An error occurred: {e}")
+        finally:
+            await browser.close()
+
+if __name__ == "__main__":
+    asyncio.run(run_tests())
