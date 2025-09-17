@@ -1,0 +1,61 @@
+from playwright.sync_api import sync_playwright
+import pytest
+
+@pytest.mark.asyncio
+def test_handle_alert(page):
+    page.click('button#alert')
+    alert_text = page.wait_for_event('dialog')
+    assert alert_text.message == "Expected Alert Text"
+    alert_text.accept()
+
+@pytest.mark.asyncio
+def test_handle_dropdown(page):
+    page.select_option('select#dropdown', 'option_value')
+    selected_value = page.locator('select#dropdown').input_value()
+    assert selected_value == 'option_value'
+
+@pytest.mark.asyncio
+def test_explicit_wait(page):
+    page.goto('http://example.com')
+    page.wait_for_selector('div#element', timeout=5000)
+    assert page.is_visible('div#element')
+
+@pytest.mark.asyncio
+def test_multiple_tabs(page):
+    page.click('a#new-tab')
+    new_page = page.context.wait_for_event('page')
+    new_page.wait_for_load_state('load')
+    assert new_page.title() == "New Tab Title"
+    new_page.close()
+
+@pytest.mark.asyncio
+def test_user_actions(page):
+    page.hover('div#hover-element')
+    page.click('button#click-me')
+    page.fill('input#text-input', 'Sample Text')
+    page.keyboard.press('Enter')
+
+@pytest.mark.asyncio
+def test_locators(page):
+    element_xpath = page.locator('//div[@id="element"]').text_content()
+    element_css = page.locator('div#element').text_content()
+    assert element_xpath == element_css
+
+def run_tests():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context()
+        page = context.new_page()
+        
+        test_handle_alert(page)
+        test_handle_dropdown(page)
+        test_explicit_wait(page)
+        test_multiple_tabs(page)
+        test_user_actions(page)
+        test_locators(page)
+        
+        context.close()
+        browser.close()
+
+if __name__ == "__main__":
+    run_tests()
