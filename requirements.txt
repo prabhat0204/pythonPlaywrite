@@ -1,0 +1,52 @@
+from playwright.sync_api import sync_playwright
+
+def setup_browser():
+    playwright = sync_playwright().start()
+    browser = playwright.chromium.launch()
+    context = browser.new_context()
+    page = context.new_page()
+    return browser, context, page, playwright
+
+def teardown_browser(browser, playwright):
+    browser.close()
+    playwright.stop()
+
+def test_alert_handling():
+    browser, context, page, playwright = setup_browser()
+    page.goto('http://example.com')
+    page.click('button#alert')
+    page.on('dialog', lambda dialog: dialog.accept())
+    teardown_browser(browser, playwright)
+
+def test_dropdown_selection():
+    browser, context, page, playwright = setup_browser()
+    page.goto('http://example.com')
+    page.select_option('select#dropdown', 'option_value')
+    teardown_browser(browser, playwright)
+
+def test_explicit_wait():
+    browser, context, page, playwright = setup_browser()
+    page.goto('http://example.com')
+    page.wait_for_selector('div#content', timeout=5000)
+    teardown_browser(browser, playwright)
+
+def test_multiple_tabs():
+    browser, context, page, playwright = setup_browser()
+    page.goto('http://example.com')
+    new_page = context.new_page()
+    new_page.goto('http://example.com/another')
+    teardown_browser(browser, playwright)
+
+def test_user_actions():
+    browser, context, page, playwright = setup_browser()
+    page.goto('http://example.com')
+    page.fill('input#username', 'testuser')
+    page.click('button#submit')
+    teardown_browser(browser, playwright)
+
+if __name__ == "__main__":
+    test_alert_handling()
+    test_dropdown_selection()
+    test_explicit_wait()
+    test_multiple_tabs()
+    test_user_actions()
